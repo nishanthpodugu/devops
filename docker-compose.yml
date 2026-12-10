@@ -1,0 +1,36 @@
+services:
+  backend:
+    image: nishanthpodugu/todo-backend:latest
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      PORT: 5000
+      DB_SSL_CA: /app/certs/global-bundle.pem
+    volumes:
+      - ./global-bundle.pem:/app/certs/global-bundle.pem:ro
+    expose:
+      - "5000"
+    networks:
+      - app-net
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5000/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  frontend:
+    image: nishanthpodugu/todo-frontend:latest
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - app-net
+
+networks:
+  app-net:
+    driver: bridge
